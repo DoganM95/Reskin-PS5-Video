@@ -10,9 +10,9 @@ Playnite starts and kept on disk, so they also work offline.
 
 ### Install
 
-1. Download both files from the **[latest release](https://github.com/DoganM95/ReskinPS5/releases/latest)** and double-click them (or drag them onto Playnite) to install:
-   - Theme: [`RePS5Video_…_1_12.pthm`](https://github.com/DoganM95/ReskinPS5/releases/download/v1.12.1/RePS5Video_01d24c85-abc1-4e2f-93f3-aaa456def789_1_12.pthm)
-   - Video add-on: [`ReskinVideoPreviews_…_1_1.pext`](https://github.com/DoganM95/ReskinPS5/releases/download/v1.12.1/ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31_1_1.pext)
+1. Download both files from the **[latest release](https://github.com/DoganM95/Reskin-PS5-Video/releases/latest)** and double-click them (or drag them onto Playnite) to install:
+   - Theme: [`RePS5Video_…_1_12.pthm`](https://github.com/DoganM95/Reskin-PS5-Video/releases/download/v1.12.1/RePS5Video_01d24c85-abc1-4e2f-93f3-aaa456def789_1_12.pthm)
+   - Video add-on: [`ReskinVideoPreviews_…_1_1.pext`](https://github.com/DoganM95/Reskin-PS5-Video/releases/download/v1.12.1/ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31_1_1.pext)
 2. Install **ffmpeg**, which is needed to build the previews:
    ```powershell
    winget install Gyan.FFmpeg
