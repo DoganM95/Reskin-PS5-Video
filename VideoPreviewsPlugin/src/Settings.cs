@@ -65,6 +65,17 @@ namespace ReskinVideoPreviews
             set { StartDelayMs = (int)Math.Round(Math.Max(0, value) * 1000); }
         }
 
+        private bool hideOverlayWhilePlaying = true;
+        /// <summary>
+        /// Fade out the theme's title, platform logo and store badge on a tile while its preview plays,
+        /// so the video is unobstructed. They come back when the preview stops or the tile is focused again.
+        /// </summary>
+        public bool HideOverlayWhilePlaying { get { return hideOverlayWhilePlaying; } set { SetValue(ref hideOverlayWhilePlaying, value); } }
+
+        private int overlayHideDelayMs = 2000;
+        /// <summary>How long after a preview appears the overlay starts fading. 0 = right away.</summary>
+        public int OverlayHideDelayMs { get { return overlayHideDelayMs; } set { SetValue(ref overlayHideDelayMs, value); } }
+
         private bool playSoundForFocused = false;
         /// <summary>Unmute the focused tile. All other tiles are always muted.</summary>
         public bool PlaySoundForFocused { get { return playSoundForFocused; } set { SetValue(ref playSoundForFocused, value); } }
@@ -219,6 +230,7 @@ namespace ReskinVideoPreviews
                 errors.Add("Parallel builds must be between 1 and " + VideoService.MaxParallelBuilds + ".");
             if (Settings.MaxSimultaneousVideos < 0) errors.Add("Max simultaneous videos can't be negative (use 0 for no limit).");
             if (Settings.StartDelayMs < 0 || Settings.StartDelayMs > 30000) errors.Add("Preview delay must be between 0 and 30 seconds.");
+            if (Settings.OverlayHideDelayMs < 0 || Settings.OverlayHideDelayMs > 60000) errors.Add("Overlay delay must be between 0 and 60 seconds.");
             if (Settings.ClipStartSeconds < 0) errors.Add("Clip start can't be negative.");
             if (Settings.ClipLengthSeconds < 0) errors.Add("Clip length can't be negative (use 0 for the full trailer).");
             if (Settings.MaxVideoHeight < 144) errors.Add("Max video height must be at least 144.");

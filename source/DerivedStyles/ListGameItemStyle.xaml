@@ -24,8 +24,12 @@
 						<Border x:Name="FlashRepeat" Opacity="0" CornerRadius="0" Style="{DynamicResource AnimatedFlashRepeat}" Tag="False" Visibility="Collapsed"  >
 						</Border>
 
+						<!-- Title, platform logo, store badge and install icon. The "Video Previews (Reskin PS5)"
+						     extension fades this layer out while a preview plays (configurable). -->
+						<Grid x:Name="ReskinVideoPreviews_Overlay">
+
 						<Border x:Name="GameTitleBackground" Background="{DynamicResource GameTitleBrush}" Height="150" Opacity="0.6" VerticalAlignment="Bottom" Visibility="Collapsed">
-						</Border>						
+						</Border>
 							
 					<StackPanel VerticalAlignment="Bottom" Margin="12,15" >
 					
@@ -73,7 +77,9 @@
 						<Border x:Name="IconInstall" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="15" Width="20" Height="20" Visibility="Collapsed">
                                         <Image RenderOptions.BitmapScalingMode="Fant"
                                            Source="{ThemeFile 'Images/icon-install.png'}" />
-						</Border>      
+						</Border>
+
+						</Grid>
 
 						<Border x:Name="MainBorder" Opacity="0" CornerRadius="3" Style="{DynamicResource AnimatedCoverBrush}" Tag="False" Visibility="Collapsed" >
 						</Border>

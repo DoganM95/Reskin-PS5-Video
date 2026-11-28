@@ -7,6 +7,8 @@ fullscreen theme. Videos are cropped (UniformToFill) to the cover frame, e.g. 1:
 
 1. The theme has `<ContentControl x:Name="ReskinVideoPreviews_CoverVideo" />` in
    `source/DerivedStyles/ListGameItemTemplate.xaml`. The extension fills it with a video player.
+   The tile's title, platform logo and store badge sit in `<Grid x:Name="ReskinVideoPreviews_Overlay">`
+   in `ListGameItemStyle.xaml`, which the extension fades out while a preview plays.
    Without the extension installed, the theme still works normally and just shows covers.
 2. Each tile plays a **highlight reel**: 8 shots of 3 s (24 s, looped) taken from across the whole
    trailer, each starting on a real scene cut. Intro logos, end cards, black and very dark frames
@@ -63,6 +65,7 @@ are being built. In desktop mode the same screen is under
 |---|---|---|---|
 | Playback | Play previews | Only the focused game | or *All visible games*, or *Off* |
 | | Delay before a preview starts | 0.5 s | 0 = instantly, up to 10 s |
+| | Hide title and logos during previews / Hide them after | on / 2 s | fades out the title, platform logo and store badge once the preview has played that long; they come back when the preview stops or the tile is focused again |
 | | Sound for the focused game / Volume | off / 50 % | all other tiles are always muted |
 | | Videos at once | 16 | *all visible* mode only. Playnite is 32-bit; each video costs ~27 MB |
 | | Pause when Playnite is in the background | on | |

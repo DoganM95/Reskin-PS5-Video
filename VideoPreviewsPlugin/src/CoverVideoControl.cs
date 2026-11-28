@@ -25,7 +25,11 @@ namespace ReskinVideoPreviews
 
         private readonly Grid host;
         private readonly DispatcherTimer startTimer;
+        private readonly DispatcherTimer overlayTimer;
         private MediaElement media;
+        private bool mediaShown;     // the current video has opened and is visible
+        private bool overlayHidden;  // the theme's overlay (title, logos) is faded out
+        private bool wasActive;
         private Game game;
         private ListBoxItem item;
         private ItemsControl list;
@@ -47,6 +51,8 @@ namespace ReskinVideoPreviews
 
             startTimer = new DispatcherTimer(DispatcherPriority.Normal);
             startTimer.Tick += StartTimer_Tick;
+            overlayTimer = new DispatcherTimer(DispatcherPriority.Normal);
+            overlayTimer.Tick += (s, e) => { overlayTimer.Stop(); HideOverlay(); };
 
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
@@ -99,6 +105,7 @@ namespace ReskinVideoPreviews
             game = newGame;
             generation++;
             StopVideo(false);
+            ShowOverlay(false);
             RequestBuildIfMissing();
             Evaluate();
         }
@@ -135,6 +142,7 @@ namespace ReskinVideoPreviews
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             ReleaseVisibleRequest();
+            ShowOverlay(false);
             Unhook();
             StopVideo(false);
         }
@@ -148,6 +156,7 @@ namespace ReskinVideoPreviews
 
             item = FindAncestor<ListBoxItem>(this);
             list = item != null ? ItemsControl.ItemsControlFromItemContainer(item) : null;
+            wasActive = IsActiveTile;
             if (item != null)
             {
                 item.IsKeyboardFocusWithinChanged += Focus_Changed;
@@ -184,9 +193,29 @@ namespace ReskinVideoPreviews
             list = null;
         }
 
-        private void Hub_StateChanged(object sender, EventArgs e) { Evaluate(); }
-        private void Focus_Changed(object sender, DependencyPropertyChangedEventArgs e) { Evaluate(); }
-        private void Mouse_Changed(object sender, System.Windows.Input.MouseEventArgs e) { Evaluate(); }
+        private void Hub_StateChanged(object sender, EventArgs e)
+        {
+            var s = PreviewHub.Settings;
+            if (s == null || !s.HideOverlayWhilePlaying) ShowOverlay(true);
+            else if (mediaShown && !overlayHidden) ScheduleOverlayHide(); // delay may have changed
+            Evaluate();
+        }
+
+        private void Focus_Changed(object sender, DependencyPropertyChangedEventArgs e) { ActiveMaybeChanged(); Evaluate(); }
+        private void Mouse_Changed(object sender, System.Windows.Input.MouseEventArgs e) { ActiveMaybeChanged(); Evaluate(); }
+
+        /// <summary>
+        /// A tile that becomes focused shows its title and logos again (the theme only shows them on
+        /// the focused tile), then hides them after the delay if its preview is already playing.
+        /// </summary>
+        private void ActiveMaybeChanged()
+        {
+            bool active = IsActiveTile;
+            if (active == wasActive) return;
+            wasActive = active;
+            if (active) ShowOverlay(true);
+            if (mediaShown && !overlayHidden) ScheduleOverlayHide();
+        }
 
         private void Hub_VideoAvailable(object sender, Guid gameId)
         {
@@ -258,6 +287,7 @@ namespace ReskinVideoPreviews
             {
                 startTimer.Stop();
                 StopVideo(true);
+                ShowOverlay(true);
             }
         }
 
@@ -312,7 +342,11 @@ namespace ReskinVideoPreviews
         {
             // When the cap is reached this tile simply keeps showing its cover; it gets another
             // chance whenever a slot frees up (PreviewHub raises StateChanged).
-            if (!PreviewHub.TryAcquireSlot(this, IsActiveTile)) return;
+            if (!PreviewHub.TryAcquireSlot(this, IsActiveTile))
+            {
+                ShowOverlay(true);
+                return;
+            }
             PlayFile(path);
         }
 
@@ -348,6 +382,7 @@ namespace ReskinVideoPreviews
                 logger.Error(e, "Failed to start preview video " + path);
                 StopVideo(false);
                 PreviewHub.ReleaseSlot(this);
+                ShowOverlay(true);
             }
         }
 
@@ -365,6 +400,8 @@ namespace ReskinVideoPreviews
             var m = sender as MediaElement;
             if (m == null || m != media) return;
             m.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
+            mediaShown = true;
+            if (!overlayHidden) ScheduleOverlayHide();
         }
 
         private void Media_MediaEnded(object sender, RoutedEventArgs e)
@@ -382,6 +419,7 @@ namespace ReskinVideoPreviews
             var service = PreviewHub.Plugin == null ? null : PreviewHub.Plugin.Service;
             if (service != null && game != null) service.ReportPlaybackFailure(game.Id, currentPath);
             StopVideo(false);
+            ShowOverlay(true);
         }
 
         private void StopVideo(bool fade)
@@ -390,6 +428,8 @@ namespace ReskinVideoPreviews
             PreviewHub.ReleaseSlot(this);
             var m = media;
             media = null;
+            mediaShown = false;
+            overlayTimer.Stop();
             currentPath = null;
             m.MediaOpened -= Media_MediaOpened;
             m.MediaEnded -= Media_MediaEnded;
@@ -417,6 +457,60 @@ namespace ReskinVideoPreviews
             }
             catch { }
             host.Children.Remove(m);
+        }
+
+        // ------------------------------------------------------------ theme overlay
+
+        /// <summary>
+        /// The theme's title / platform logo / store badge layer on this tile, placed by themes as
+        /// &lt;Grid x:Name="ReskinVideoPreviews_Overlay"&gt; in the list item container template.
+        /// </summary>
+        private UIElement Overlay
+        {
+            get
+            {
+                if (item == null || item.Template == null) return null;
+                try { return item.Template.FindName("ReskinVideoPreviews_Overlay", item) as UIElement; }
+                catch { return null; }
+            }
+        }
+
+        private void ScheduleOverlayHide()
+        {
+            var s = PreviewHub.Settings;
+            if (s == null || !s.HideOverlayWhilePlaying || media == null) return;
+            overlayTimer.Stop();
+            int delay = Math.Max(0, s.OverlayHideDelayMs);
+            if (delay == 0)
+            {
+                HideOverlay();
+                return;
+            }
+            overlayTimer.Interval = TimeSpan.FromMilliseconds(delay);
+            overlayTimer.Start();
+        }
+
+        private void HideOverlay()
+        {
+            if (overlayHidden || media == null) return;
+            var overlay = Overlay;
+            if (overlay == null) return;
+            overlayHidden = true;
+            overlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(400))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut }
+            });
+        }
+
+        private void ShowOverlay(bool fade)
+        {
+            overlayTimer.Stop();
+            if (!overlayHidden) return;
+            overlayHidden = false;
+            var overlay = Overlay;
+            if (overlay == null) return;
+            if (fade) overlay.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(200)));
+            else overlay.BeginAnimation(OpacityProperty, null);
         }
 
         private static T FindAncestor<T>(DependencyObject start) where T : DependencyObject
