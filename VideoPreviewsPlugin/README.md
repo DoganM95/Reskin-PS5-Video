@@ -41,24 +41,48 @@ stream and renders the reel as H.264 MP4 (about 3–6 MB per game).
 
 ffmpeg, yt-dlp and the cookies file are taken from Extra Metadata Loader's settings unless set here.
 
-## Settings (Add-ons → Extension settings → Generic → Video Previews)
+## Settings
 
-| Setting | Default | |
-|---|---|---|
-| Play preview videos on cover tiles | Only the focused / hovered game | or *All visible games at the same time*, or *Off* |
-| Max videos at once in "all visible" mode | 16 | Playnite is 32-bit; each video costs ~27 MB. 0 = no limit (not recommended) |
-| Delay before a preview starts | 0.5 s | 0 = instantly; also quick presets (instant / 0.5 / 1 / 2 / 5 s) in *Extensions → Video Previews* |
-| Play sound for the focused game | off | all other tiles are always muted |
-| Fetch videos from the internet | on | off = offline only (local videos) |
-| Keep fetched videos on disk | on | off = session-only temp folder, wiped when Playnite closes |
-| Build previews for the whole library in the background | on | starts with Playnite and after library updates; also gives offline support |
-| Previews built in parallel | 6 | plus one lane reserved for the focused game |
-| Preview style | Highlight reel | or *Continuous trailer clip* (old behaviour) |
-| Highlight reel shots / seconds per shot | 8 / 3 s | |
-| Clip start / length (continuous style only) / max height | 4 s / 30 s / 480 px | length 0 = whole trailer |
+In fullscreen mode open *Menu → Extensions → Video Previews → Settings*. The settings screen is
+made for a controller and stays open while you change things:
 
-Menus: *Extensions → Video Previews* (switch mode, download all, clear cache) and the game menu
-(*Download preview video*, *Delete preview video*).
+| Control | Action |
+|---|---|
+| D-pad up / down | move between settings (up from the first one reaches the section tabs) |
+| D-pad left / right | change the value |
+| A | toggle a switch, step a value, run an action |
+| LB / RB (or the triggers) | previous / next section |
+| B (or Esc, Alt+F4) | close |
+
+Changes are saved automatically. Destructive actions (*Rebuild all*, *Delete all*, *Reset*) ask you
+to press A a second time. A status line at the top shows how many previews are ready and how many
+are being built. In desktop mode the same screen is under
+*Add-ons → Extension settings → Generic → Video Previews*.
+
+| Section | Setting | Default | |
+|---|---|---|---|
+| Playback | Play previews | Only the focused game | or *All visible games*, or *Off* |
+| | Delay before a preview starts | 0.5 s | 0 = instantly, up to 10 s |
+| | Sound for the focused game / Volume | off / 50 % | all other tiles are always muted |
+| | Videos at once | 16 | *all visible* mode only. Playnite is 32-bit; each video costs ~27 MB |
+| | Pause when Playnite is in the background | on | |
+| Previews | Preview style | Highlight reel | or *Continuous trailer clip* |
+| | Shots per reel / Seconds per shot | 8 / 3 s | |
+| | Clip starts at / Clip length | 4 s / 30 s | continuous style only; length 0 = whole trailer |
+| | Video quality | 480p | |
+| Storage & offline | Build previews in the background | on | starts with Playnite and after library updates; also gives offline support |
+| | Builds in parallel | 6 | plus one lane reserved for the focused game |
+| | Include hidden games | off | |
+| | Download from the internet | on | off = offline only (local videos) |
+| | Keep downloaded previews | on | off = session-only temp folder, wiped when Playnite closes |
+| | Build missing / Stop / Rebuild all / Delete all | | actions (desktop mode also has *Open preview folder*) |
+| Sources | Steam store trailers, YouTube fallback | on | |
+| | Use Extra Metadata Loader videos, Prefer microtrailers | on | |
+| Advanced | ffmpeg, yt-dlp, cookies file, preview folder | empty | empty = auto-detect / default |
+| | Skip the bogus safe-mode prompt | on | see below |
+| | Reset all settings | | downloaded previews are kept |
+
+The game menu has *Download preview video* and *Delete preview video*.
 
 Games with no video found are remembered for 14 days (`missing.json`) so they aren't looked up again
 on every visit. *Download preview video* from the game menu ignores that list.

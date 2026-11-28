@@ -11,23 +11,24 @@ Playnite starts and kept on disk, so they also work offline.
 ### Install
 
 1. Download both files from the **[latest release](https://github.com/DoganM95/ReskinPS5/releases/latest)** and double-click them (or drag them onto Playnite) to install:
-   - Theme: [`RePS5Video_…_1_12.pthm`](https://github.com/DoganM95/ReskinPS5/releases/download/v1.12/RePS5Video_01d24c85-abc1-4e2f-93f3-aaa456def789_1_12.pthm)
-   - Video add-on: [`ReskinVideoPreviews_…_1_0.pext`](https://github.com/DoganM95/ReskinPS5/releases/download/v1.12/ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31_1_0.pext)
+   - Theme: [`RePS5Video_…_1_12.pthm`](https://github.com/DoganM95/ReskinPS5/releases/download/v1.12.1/RePS5Video_01d24c85-abc1-4e2f-93f3-aaa456def789_1_12.pthm)
+   - Video add-on: [`ReskinVideoPreviews_…_1_1.pext`](https://github.com/DoganM95/ReskinPS5/releases/download/v1.12.1/ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31_1_1.pext)
 2. Install **ffmpeg**, which is needed to build the previews:
    ```powershell
    winget install Gyan.FFmpeg
    ```
    If you use [Extra Metadata Loader](https://github.com/darklinkpower/PlayniteExtensionsCollection)
-   and have already set its ffmpeg path, nothing else is needed. Otherwise set the path in
-   *Add-ons → Extension settings → Video Previews*.
+   and have already set its ffmpeg path, nothing else is needed. Otherwise set the path under
+   *Advanced* in the add-on's settings (*Menu → Extensions → Video Previews → Settings*).
 3. *Optional:* [yt-dlp](https://github.com/yt-dlp/yt-dlp) for games that aren't on Steam
    (`winget install yt-dlp.yt-dlp`, or the path from Extra Metadata Loader).
 4. Restart Playnite, then pick **Reskin PS5 (Video)** in fullscreen mode under
    *Settings → Appearance → Theme*.
 
 Requires Playnite 10. Without the add-on, the theme works like the original and shows plain covers.
-All options (playback mode, delay, sound, offline downloads, parallel builds, …) are described in
-the [add-on README](VideoPreviewsPlugin/README.md).
+All options (playback mode, delay, sound, offline downloads, parallel builds, …) live in a
+controller-friendly settings screen under *Menu → Extensions → Video Previews → Settings* and are
+described in the [add-on README](VideoPreviewsPlugin/README.md).
 
 ### Build from source
 

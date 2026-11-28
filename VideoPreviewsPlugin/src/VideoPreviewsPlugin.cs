@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Playnite.SDK;
 using Playnite.SDK.Events;
@@ -92,7 +93,7 @@ namespace ReskinVideoPreviews
 
         public override UserControl GetSettingsView(bool firstRunView)
         {
-            return new SettingsView(this);
+            return new UserControl { Content = new SettingsScreen(this, false, null) };
         }
 
         public void OnSettingsSaved()
@@ -102,18 +103,6 @@ namespace ReskinVideoPreviews
             if (s.DownloadForOffline && !lastDownloadForOffline) QueueLibraryDownload(false, true);
             if (!s.DownloadForOffline && lastDownloadForOffline) Service.CancelBackground();
             lastDownloadForOffline = s.DownloadForOffline;
-        }
-
-        public void SetStartDelay(int milliseconds)
-        {
-            SettingsViewModel.Settings.StartDelayMs = milliseconds;
-            SettingsViewModel.Save();
-        }
-
-        public void SetPlaybackMode(PreviewPlaybackMode mode)
-        {
-            SettingsViewModel.Settings.PlaybackMode = mode;
-            SettingsViewModel.Save();
         }
 
         // ------------------------------------------------------------ events
@@ -138,7 +127,7 @@ namespace ReskinVideoPreviews
                     "Video Previews needs ffmpeg to build previews. Install ffmpeg (e.g. 'winget install Gyan.FFmpeg') " +
                     "or set its path in the Video Previews or Extra Metadata Loader settings. Click to open the settings.",
                     NotificationType.Error,
-                    () => PlayniteApi.MainView.OpenPluginSettings(Id)));
+                    () => OpenSettingsScreen()));
             }
 
             // Once the UI has been up and stable for a while, startup clearly didn't crash.
@@ -288,48 +277,104 @@ namespace ReskinVideoPreviews
 
         public override IEnumerable<MainMenuItem> GetMainMenuItems(GetMainMenuItemsArgs args)
         {
-            var mode = SettingsViewModel.Settings.PlaybackMode;
-            Func<PreviewPlaybackMode, string, MainMenuItem> modeItem = (m, label) => new MainMenuItem
+            // One entry: everything lives on the settings screen, which stays open while you change things.
+            yield return new MainMenuItem
             {
-                Description = (mode == m ? "● " : "○ ") + "Play: " + label,
+                Description = "Settings",
                 MenuSection = MenuSection,
-                Action = a => SetPlaybackMode(m)
+                Action = a => OpenSettingsScreen()
             };
+        }
 
-            yield return modeItem(PreviewPlaybackMode.FocusedOnly, "only the focused game");
-            yield return modeItem(PreviewPlaybackMode.AllVisible, "all visible games");
-            yield return modeItem(PreviewPlaybackMode.Off, "off");
-            yield return new MainMenuItem { Description = "-", MenuSection = MenuSection };
-            var delayMs = SettingsViewModel.Settings.StartDelayMs;
-            foreach (var preset in new[] { 0, 500, 1000, 2000, 5000 })
+        /// <summary>
+        /// Fullscreen: a controller-friendly settings screen in its own window. Desktop: Playnite's
+        /// add-on settings dialog, which hosts the same panel.
+        /// </summary>
+        public void OpenSettingsScreen()
+        {
+            if (PlayniteApi.ApplicationInfo.Mode == ApplicationMode.Desktop)
             {
-                int ms = preset;
-                yield return new MainMenuItem
-                {
-                    Description = (delayMs == ms ? "● " : "○ ") + "Preview delay: " + (ms == 0 ? "instant" : (ms / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s"),
-                    MenuSection = MenuSection,
-                    Action = a => SetStartDelay(ms)
-                };
+                PlayniteApi.MainView.OpenPluginSettings(Id);
+                return;
             }
-            yield return new MainMenuItem { Description = "-", MenuSection = MenuSection };
-            yield return new MainMenuItem
+
+            var window = PlayniteApi.Dialogs.CreateWindow(new WindowCreationOptions
             {
-                Description = "Download preview videos for the whole library (offline)",
-                MenuSection = MenuSection,
-                Action = a => QueueLibraryDownload(true, true)
-            };
-            yield return new MainMenuItem
+                ShowCloseButton = false,
+                ShowMaximizeButton = false,
+                ShowMinimizeButton = false
+            });
+            window.Title = "Video Previews";
+            if (window.Owner == null)
             {
-                Description = "Stop background downloads",
-                MenuSection = MenuSection,
-                Action = a => { Service.CancelBackground(); Notify("Video previews: background downloads stopped."); }
-            };
-            yield return new MainMenuItem
+                var current = PlayniteApi.Dialogs.GetCurrentAppWindow();
+                if (current != null && current != window) window.Owner = current;
+            }
+
+            // Opaque window over the whole Playnite screen. (A transparent/layered window would show the
+            // library live, but it presents frames late, so the last controller input isn't drawn.)
+            // The library is shown instead as a blurred, dimmed snapshot behind the panel.
+            var backdrop = SnapshotOf(window.Owner);
+            window.Background = Brushes.Black;
+            window.ResizeMode = ResizeMode.NoResize;
+            window.ShowInTaskbar = false;
+            var owner = window.Owner;
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            if (owner != null)
             {
-                Description = "Clear downloaded preview videos",
-                MenuSection = MenuSection,
-                Action = a => ConfirmClearCache()
-            };
+                window.Left = owner.Left;
+                window.Top = owner.Top;
+                window.Width = owner.ActualWidth > 0 ? owner.ActualWidth : SystemParameters.PrimaryScreenWidth;
+                window.Height = owner.ActualHeight > 0 ? owner.ActualHeight : SystemParameters.PrimaryScreenHeight;
+                if (owner.WindowState == WindowState.Maximized) window.WindowState = WindowState.Maximized;
+            }
+            else
+            {
+                window.WindowState = WindowState.Maximized;
+            }
+            window.Content = new SettingsScreen(this, true, () => window.Close(), backdrop);
+
+            // The library is hidden behind the screen (only a blurred snapshot shows), so pause the tile
+            // videos meanwhile: they share WPF's render thread and would make the screen feel laggy.
+            PreviewHub.Suspend();
+            try
+            {
+                window.ShowDialog();
+            }
+            finally
+            {
+                PreviewHub.Resume();
+            }
+        }
+
+        /// <summary>
+        /// Tiny (~1/12 size) picture of a window. Shown stretched to full screen it looks like a soft blur,
+        /// without any per-frame blur effect.
+        /// </summary>
+        private static ImageSource SnapshotOf(Window source)
+        {
+            try
+            {
+                if (source == null || source.ActualWidth < 1 || source.ActualHeight < 1) return null;
+                int w = Math.Max(1, (int)(source.ActualWidth / 12));
+                int h = Math.Max(1, (int)(source.ActualHeight / 12));
+                var visual = new DrawingVisual();
+                using (var dc = visual.RenderOpen())
+                {
+                    var brush = new VisualBrush(source) { Stretch = Stretch.Fill };
+                    RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.HighQuality); // average, don't skip pixels
+                    dc.DrawRectangle(brush, null, new Rect(0, 0, w, h));
+                }
+                var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(visual);
+                bitmap.Freeze();
+                return bitmap;
+            }
+            catch (Exception e)
+            {
+                logger.Warn(e, "Couldn't capture the settings backdrop");
+                return null;
+            }
         }
 
         public override IEnumerable<GameMenuItem> GetGameMenuItems(GetGameMenuItemsArgs args)
@@ -370,19 +415,6 @@ namespace ReskinVideoPreviews
             {
                 int queued = Service.QueueBackground(games, true);
                 Notify(string.Format("Video previews: downloading videos for {0} games in the background.", queued));
-            }
-        }
-
-        public void ConfirmClearCache()
-        {
-            var result = PlayniteApi.Dialogs.ShowMessage(
-                "Delete all preview videos downloaded by Video Previews?\n(Extra Metadata Loader videos are not touched.)",
-                "Video Previews", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (result == MessageBoxResult.Yes)
-            {
-                Service.CancelBackground();
-                Service.ClearCache();
-                PreviewHub.RaiseSettingsChanged();
             }
         }
     }
