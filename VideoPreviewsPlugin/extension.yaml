@@ -1,0 +1,10 @@
+Id: ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31
+Name: Video Previews (Reskin PS5)
+Author: Dogan
+Version: 1.0
+Module: ReskinVideoPreviews.dll
+Type: GenericPlugin
+Icon: icon.png
+Links:
+    - Name: GitHub
+      Url: https://github.com/DoganM95/ReskinPS5

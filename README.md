@@ -1,7 +1,46 @@
 # ReskinPS5
 PS5 Reskin for Playnite
 
+## Reskin PS5 (Video)
+
+This fork plays a short **gameplay highlight reel** inside every cover tile in fullscreen mode:
+8 fast shots taken from each game's best trailer, cropped to the square cover. You can play it only
+for the focused game or for all visible games at once. Reels are built in the background when
+Playnite starts and kept on disk, so they also work offline.
+
+### Install
+
+1. Download both files and double-click them (or drag them onto Playnite) to install:
+   - Theme: [`RePS5Video_…_1_12.pthm`](https://github.com/DoganM95/ReskinPS5/raw/main/dist/RePS5Video_01d24c85-abc1-4e2f-93f3-aaa456def789_1_12.pthm)
+   - Video add-on: [`ReskinVideoPreviews_…_1_0.pext`](https://github.com/DoganM95/ReskinPS5/raw/main/dist/ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31_1_0.pext)
+2. Install **ffmpeg**, which is needed to build the previews:
+   ```powershell
+   winget install Gyan.FFmpeg
+   ```
+   If you use [Extra Metadata Loader](https://github.com/darklinkpower/PlayniteExtensionsCollection)
+   and have already set its ffmpeg path, nothing else is needed. Otherwise set the path in
+   *Add-ons → Extension settings → Video Previews*.
+3. *Optional:* [yt-dlp](https://github.com/yt-dlp/yt-dlp) for games that aren't on Steam
+   (`winget install yt-dlp.yt-dlp`, or the path from Extra Metadata Loader).
+4. Restart Playnite, then pick **Reskin PS5 (Video)** in fullscreen mode under
+   *Settings → Appearance → Theme*.
+
+Requires Playnite 10. Without the add-on, the theme works like the original and shows plain covers.
+All options (playback mode, delay, sound, offline downloads, parallel builds, …) are described in
+the [add-on README](VideoPreviewsPlugin/README.md).
+
+### Build from source
+
+```powershell
+.\pack.ps1 -PlaynitePath "C:\path\to\Playnite"
+```
+
+This compiles the add-on with the C# compiler that ships with Windows (no Visual Studio needed) and
+writes both packages to `dist\`.
+
 ---
+
+*Original Reskin PS5 documentation:*
 
 ![Main](https://raw.githubusercontent.com/TheKersalMassive/ReskinPS5/main/Media/screenshot_01.jpg)
 

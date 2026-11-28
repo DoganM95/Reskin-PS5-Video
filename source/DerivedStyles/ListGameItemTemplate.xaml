@@ -14,6 +14,15 @@
                                VerticalAlignment="Center" HorizontalAlignment="Center"
                                Stretch="{Settings CoverArtStretch}" />
 
+						<!-- Video preview, provided by the "Video Previews (Reskin PS5)" extension.
+						     Plays inside the cover frame, cropped (UniformToFill) to the cover's ratio.
+						     Harmless if the extension isn't installed. -->
+						<ContentControl x:Name="ReskinVideoPreviews_CoverVideo"
+						                Focusable="False" IsTabStop="False" IsHitTestVisible="False"
+						                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+						                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+						                ClipToBounds="True" />
+
 						<Border Background="#AA000000" x:Name="BorderDarken" CornerRadius="0" Visibility="Collapsed" />
 					</Grid>
                     <ControlTemplate.Triggers>
