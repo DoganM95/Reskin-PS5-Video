@@ -81,9 +81,25 @@ are being built. In desktop mode the same screen is under
 | | Build missing / Stop / Rebuild all / Delete all | | actions (desktop mode also has *Open preview folder*) |
 | Sources | Steam store trailers, YouTube fallback | on | |
 | | Use Extra Metadata Loader videos, Prefer microtrailers | on | |
-| Advanced | ffmpeg, yt-dlp, cookies file, preview folder | empty | empty = auto-detect / default |
+| Advanced | ffmpeg, yt-dlp, cookies file, preview folder | empty | empty = auto-detect / default. Opens a file browser (see below) |
 | | Skip the bogus safe-mode prompt | on | see below |
 | | Reset all settings | | downloaded previews are kept |
+
+Selecting one of the paths under *Advanced* opens a file browser inside the settings screen. It
+starts in the folder of the current (or auto-detected) file with that file selected, and lists only
+folders and matching files (`.exe`, or `.txt` for the cookies file):
+
+| Control | Action |
+|---|---|
+| A / D-pad right | open a folder, choose a file |
+| LB / D-pad left | up one folder; above a drive root is *This PC* |
+| Y | type a path on the on-screen keyboard, prefilled with the current path |
+| Triggers | page through long folders |
+| B | cancel |
+
+*This PC* has *Find it automatically* (clears the path), *Type a path*, shortcuts (current location,
+WinGet apps, Downloads, Desktop, Documents, Program Files, Playnite) and your drives. In desktop
+mode, Windows' own file and folder pickers are used instead.
 
 The game menu has *Download preview video* and *Delete preview video*.
 

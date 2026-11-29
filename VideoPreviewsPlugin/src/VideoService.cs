@@ -1261,7 +1261,7 @@ namespace ReskinVideoPreviews
             return FirstExisting(Settings.YtDlpPath, EmlSetting("YoutubeDlPath")) ?? FindOnPath("yt-dlp.exe");
         }
 
-        private string ResolveCookies()
+        public string ResolveCookies()
         {
             return FirstExisting(Settings.YtDlpCookiesPath, EmlSetting("YoutubeCookiesPath"));
         }

@@ -142,11 +142,12 @@ namespace ReskinVideoPreviews
 
             // ---- section tabs
             var tabsRow = new DockPanel { Margin = new Thickness(Px(64), Px(18), Px(64), Px(6)) };
-            if (fullscreen) tabsRow.Children.Add(Prompt("LB", "", Dock.Left));
             if (fullscreen)
             {
-                var rb = Prompt("RB", "", Dock.Right);
-                tabsRow.Children.Add(rb);
+                lbPrompt = Prompt("LB", "", Dock.Left);
+                rbPrompt = Prompt("RB", "", Dock.Right);
+                tabsRow.Children.Add(lbPrompt);
+                tabsRow.Children.Add(rbPrompt);
             }
             tabPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(Px(fullscreen ? 14 : 0), 0, Px(14), 0) };
             tabsRow.Children.Add(tabPanel);
@@ -159,23 +160,17 @@ namespace ReskinVideoPreviews
 
             // ---- footer prompts
             var footer = new DockPanel { Margin = new Thickness(Px(64), Px(8), Px(64), Px(36)), LastChildFill = false };
-            var autosave = new TextBlock
+            footerHint = new TextBlock
             {
                 Text = fullscreen ? "Changes are saved automatically" : "Changes are saved when you click Save",
                 FontSize = Px(17), Foreground = DimTextBrush, VerticalAlignment = VerticalAlignment.Center
             };
-            DockPanel.SetDock(autosave, Dock.Left);
-            footer.Children.Add(autosave);
-            var prompts = new StackPanel { Orientation = Orientation.Horizontal };
-            DockPanel.SetDock(prompts, Dock.Right);
-            prompts.Children.Add(Prompt("A", "Select", null));
-            prompts.Children.Add(Prompt("DPad", "Change", null));
-            if (fullscreen)
-            {
-                prompts.Children.Add(Prompt("LBRB", "Section", null));
-                prompts.Children.Add(Prompt("B", "Back", null));
-            }
-            footer.Children.Add(prompts);
+            DockPanel.SetDock(footerHint, Dock.Left);
+            footer.Children.Add(footerHint);
+            promptPanel = new StackPanel { Orientation = Orientation.Horizontal };
+            DockPanel.SetDock(promptPanel, Dock.Right);
+            footer.Children.Add(promptPanel);
+            SetPrompts(false);
             DockPanel.SetDock(footer, Dock.Bottom);
             root.Children.Add(footer);
 
@@ -223,6 +218,43 @@ namespace ReskinVideoPreviews
             layers.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = design });
             return layers;
         }
+
+        private FrameworkElement lbPrompt, rbPrompt;
+        private StackPanel promptPanel;
+
+        /// <summary>Footer button hints for the settings list or the file browser.</summary>
+        private void SetPrompts(bool browsing)
+        {
+            promptPanel.Children.Clear();
+            if (browsing)
+            {
+                promptPanel.Children.Add(Prompt("A", "Open / choose", null));
+                promptPanel.Children.Add(Prompt("LB", "Up a folder", null));
+                promptPanel.Children.Add(Prompt("Y", "Type a path", null));
+                promptPanel.Children.Add(Prompt("B", "Cancel", null));
+            }
+            else
+            {
+                promptPanel.Children.Add(Prompt("A", "Select", null));
+                promptPanel.Children.Add(Prompt("DPad", "Change", null));
+                if (fullscreen)
+                {
+                    promptPanel.Children.Add(Prompt("LBRB", "Section", null));
+                    promptPanel.Children.Add(Prompt("B", "Back", null));
+                }
+            }
+            if (footerHint != null)
+            {
+                footerHint.Text = browsing
+                    ? (browser != null && !browser.PickFolder ? "Showing folders and " + browser.Extension + " files" : "Showing folders")
+                    : fullscreen ? "Changes are saved automatically" : "Changes are saved when you click Save";
+            }
+            var tabVisibility = browsing ? Visibility.Collapsed : Visibility.Visible;
+            if (lbPrompt != null) lbPrompt.Visibility = tabVisibility;
+            if (rbPrompt != null) rbPrompt.Visibility = tabVisibility;
+        }
+
+        private TextBlock footerHint;
 
         /// <summary>Controller prompt: the theme's own button glyph (Xbox/PlayStation style) plus a label.</summary>
         private FrameworkElement Prompt(string button, string label, Dock? dock)
@@ -449,7 +481,7 @@ namespace ReskinVideoPreviews
                 PathRow("yt-dlp", "Optional, for the YouTube fallback.",
                     () => S.YtDlpPath, v => S.YtDlpPath = v, () => plugin.Service.ResolveYtDlp(), "yt-dlp.exe", false),
                 PathRow("yt-dlp cookies file", "Optional, helps when YouTube blocks downloads.",
-                    () => S.YtDlpCookiesPath, v => S.YtDlpCookiesPath = v, null, "cookies.txt", false),
+                    () => S.YtDlpCookiesPath, v => S.YtDlpCookiesPath = v, () => plugin.Service.ResolveCookies(), "cookies.txt", false),
                 PathRow("Preview folder", "Where previews are stored. Empty = inside Playnite's extension data.",
                     () => S.CacheFolder, v => { S.CacheFolder = v; plugin.Service.InvalidateIndex(); }, () => plugin.Service.PersistentDir, null, false),
                 Toggle("Skip the bogus safe-mode prompt",
@@ -555,26 +587,382 @@ namespace ReskinVideoPreviews
             };
             row.Activate = () =>
             {
-                string chosen = null;
-                bool accepted = false;
-                if (!fullscreen && fileName != null)
+                if (fullscreen)
                 {
-                    chosen = plugin.PlayniteApi.Dialogs.SelectFile(fileName + "|" + fileName);
-                    accepted = !string.IsNullOrEmpty(chosen);
+                    // Controller-friendly file browser inside this screen.
+                    OpenBrowser(new Browser
+                    {
+                        Label = label,
+                        FileName = fileName,
+                        Get = get,
+                        Set = set,
+                        Detected = detected
+                    });
+                    return;
+                }
+
+                // Desktop mode: Windows' own pickers.
+                string chosen;
+                if (fileName != null)
+                {
+                    var ext = System.IO.Path.GetExtension(fileName);
+                    chosen = plugin.PlayniteApi.Dialogs.SelectFile(
+                        fileName + "|" + fileName + "|" + ext.TrimStart('.').ToUpperInvariant() + " files|*" + ext + "|All files|*.*");
                 }
                 else
                 {
-                    var result = plugin.PlayniteApi.Dialogs.SelectString(
-                        description + "\nLeave empty to use the default.", label, get() ?? string.Empty);
-                    accepted = result != null && result.Result;
-                    chosen = accepted ? (result.SelectedString ?? string.Empty).Trim().Trim('"') : null;
+                    chosen = plugin.PlayniteApi.Dialogs.SelectFolder();
                 }
-                if (!accepted) { FocusRow(focusIndex); return; }
-                set(chosen);
-                Changed();
+                if (!string.IsNullOrEmpty(chosen))
+                {
+                    set(chosen);
+                    Changed();
+                }
                 FocusRow(focusIndex);
             };
             return row;
+        }
+
+        // ================================================================== file browser (fullscreen)
+
+        /// <summary>State of the in-screen file / folder browser opened from a path row.</summary>
+        private class Browser
+        {
+            public string Label;          // "yt-dlp"
+            public string FileName;       // preferred file name ("yt-dlp.exe"); null = pick a folder
+            public Func<string> Get;
+            public Action<string> Set;
+            public Func<string> Detected;
+            public int ReturnSection, ReturnFocus;
+            public string Dir;            // folder shown; null = "This PC" (options, shortcuts, drives)
+
+            public bool PickFolder { get { return FileName == null; } }
+            public string Extension { get { return FileName == null ? null : System.IO.Path.GetExtension(FileName); } }
+            public string Current
+            {
+                get
+                {
+                    var value = Get();
+                    if (!string.IsNullOrWhiteSpace(value)) return value;
+                    return Detected == null ? null : Detected();
+                }
+            }
+        }
+
+        private Browser browser;
+        private const int MaxBrowserEntries = 400;
+
+        // Segoe Fluent Icons / Segoe MDL2 Assets glyphs.
+        private const string GlyphFolder = "\uE8B7", GlyphFile = "\uE8A5", GlyphUp = "\uE74A", GlyphDrive = "\uEDA2",
+            GlyphKeyboard = "\uE765", GlyphReset = "\uE7A7", GlyphDownload = "\uE896", GlyphDesktop = "\uE7F4",
+            GlyphCheck = "\uE73E", GlyphHome = "\uE80F", GlyphApp = "\uE756", GlyphPackage = "\uE7B8", GlyphGame = "\uE7FC";
+
+        private void OpenBrowser(Browser b)
+        {
+            b.ReturnSection = sectionIndex;
+            b.ReturnFocus = focusIndex;
+            browser = b;
+            SetPrompts(true);
+
+            // Start where the current (or auto-detected) file lives, with it selected.
+            string dir = null, focusKey = null;
+            var start = b.Current;
+            if (!string.IsNullOrWhiteSpace(start))
+            {
+                try
+                {
+                    start = Environment.ExpandEnvironmentVariables(start.Trim().Trim('"'));
+                    if (File.Exists(start))
+                    {
+                        dir = System.IO.Path.GetDirectoryName(start);
+                        focusKey = start;
+                    }
+                    else if (Directory.Exists(start))
+                    {
+                        if (b.PickFolder && ParentOf(start) != null)
+                        {
+                            dir = ParentOf(start);
+                            focusKey = new DirectoryInfo(start).FullName;
+                        }
+                        else dir = start;
+                    }
+                    else
+                    {
+                        var parent = System.IO.Path.GetDirectoryName(start);
+                        if (!string.IsNullOrEmpty(parent) && Directory.Exists(parent)) dir = parent;
+                    }
+                }
+                catch { dir = null; }
+            }
+            ShowFolder(dir, focusKey);
+        }
+
+        private void CloseBrowser(string picked)
+        {
+            if (browser == null) return;
+            var b = browser;
+            browser = null;
+            SetPrompts(false);
+            if (picked != null)
+            {
+                b.Set(picked);
+                Changed();
+            }
+            ShowSection(b.ReturnSection, false);
+            FocusRow(b.ReturnFocus);
+            if (picked != null && b.ReturnFocus < rows.Count) rows[b.ReturnFocus].Flash(picked.Length == 0 ? "Using the default" : "Saved");
+        }
+
+        private static string ParentOf(string dir)
+        {
+            try
+            {
+                var parent = new DirectoryInfo(dir).Parent;
+                return parent == null ? null : parent.FullName;
+            }
+            catch { return null; }
+        }
+
+        private void ShowFolder(string dir, string focusKey)
+        {
+            var b = browser;
+            b.Dir = dir;
+            var list = new List<Row>();
+            if (dir == null)
+            {
+                list.AddRange(BrowserHomeRows());
+            }
+            else
+            {
+                var parent = ParentOf(dir);
+                var up = BrowseRow(GlyphUp, parent == null ? "This PC" : "Up one level",
+                    parent == null ? "Shortcuts, drives and options" : null, "",
+                    () => GoUp());
+                list.Add(up);
+                if (b.PickFolder)
+                {
+                    list.Add(BrowseRow(GlyphCheck, "Use this folder", dir, "Select", () => CloseBrowser(dir)));
+                }
+
+                int shown = 0, total = 0;
+                var entries = new List<Row>();
+                string error = null;
+                try
+                {
+                    var info = new DirectoryInfo(dir);
+                    foreach (var sub in info.EnumerateDirectories()
+                        .Where(d => (d.Attributes & (FileAttributes.Hidden | FileAttributes.System)) == 0)
+                        .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase))
+                    {
+                        total++;
+                        if (shown >= MaxBrowserEntries) continue;
+                        shown++;
+                        var path = sub.FullName;
+                        var row = BrowseRow(GlyphFolder, sub.Name, null, "", () => ShowFolder(path, null));
+                        row.Key = path;
+                        row.OpensFolder = true;
+                        entries.Add(row);
+                    }
+                    if (!b.PickFolder)
+                    {
+                        var ext = b.Extension;
+                        foreach (var file in info.EnumerateFiles("*" + ext)
+                            .Where(f => (f.Attributes & FileAttributes.Hidden) == 0)
+                            .OrderBy(f => string.Equals(f.Name, b.FileName, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                            .ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
+                        {
+                            total++;
+                            if (shown >= MaxBrowserEntries) continue;
+                            shown++;
+                            var path = file.FullName;
+                            bool exact = string.Equals(file.Name, b.FileName, StringComparison.OrdinalIgnoreCase);
+                            var row = BrowseRow(exact ? GlyphApp : GlyphFile, file.Name, null, FormatSize(file.Length), () => CloseBrowser(path));
+                            row.Key = path;
+                            if (exact) row.ValueBrush = () => OkBrush;
+                            entries.Add(row);
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    error = e is UnauthorizedAccessException ? "You don't have access to this folder." : "Can't open this folder: " + e.Message;
+                }
+
+                if (error != null) list.Add(Info(error));
+                else if (entries.Count == 0) list.Add(Info(b.PickFolder ? "No subfolders here." : "No " + b.Extension + " files or subfolders here."));
+                list.AddRange(entries);
+                if (total > shown) list.Add(Info(string.Format(Inv, "{0} more not shown. Press Y to type a path instead.", total - shown)));
+            }
+
+            ShowRows(list, focusKey);
+            UpdateBrowserHeader();
+        }
+
+        private IEnumerable<Row> BrowserHomeRows()
+        {
+            var b = browser;
+            var list = new List<Row>();
+            list.Add(BrowseRow(GlyphKeyboard, "Type a path", "Opens the on-screen keyboard.", "", () => TypePath()));
+
+            bool hasValue = !string.IsNullOrWhiteSpace(b.Get());
+            string auto = b.Detected == null ? null : b.Detected();
+            string defaultDescription = b.PickFolder
+                ? "Inside Playnite's extension data."
+                : hasValue ? "Clears the path set here."
+                : auto != null ? "Currently finds " + auto
+                : "Nothing is found automatically right now.";
+            var useDefault = BrowseRow(GlyphReset, b.PickFolder ? "Use the default folder" : "Find it automatically",
+                defaultDescription, "", () => CloseBrowser(string.Empty));
+            useDefault.Key = "::default";
+            list.Add(useDefault);
+
+            list.Add(Info("Shortcuts"));
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            Action<string, string, string> place = (glyph, name, path) =>
+            {
+                if (string.IsNullOrEmpty(path)) return;
+                try
+                {
+                    path = System.IO.Path.GetFullPath(path).TrimEnd('\\');
+                    if (path.EndsWith(":")) path += "\\";
+                    if (!Directory.Exists(path) || !seen.Add(path)) return;
+                }
+                catch { return; }
+                var target = path;
+                var row = BrowseRow(glyph, name, path, "", () => ShowFolder(target, null));
+                row.OpensFolder = true;
+                list.Add(row);
+            };
+
+            var current = b.Current;
+            if (!string.IsNullOrWhiteSpace(current))
+            {
+                try
+                {
+                    var folder = Directory.Exists(current) ? current : System.IO.Path.GetDirectoryName(current);
+                    place(GlyphCheck, hasValue ? "Current location" : "Found automatically", folder);
+                }
+                catch { }
+            }
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!b.PickFolder && b.Extension == ".exe")
+            {
+                place(GlyphPackage, "WinGet apps", System.IO.Path.Combine(local, @"Microsoft\WinGet\Links"));
+                place(GlyphPackage, "WinGet packages", System.IO.Path.Combine(local, @"Microsoft\WinGet\Packages"));
+            }
+            place(GlyphDownload, "Downloads", System.IO.Path.Combine(profile, "Downloads"));
+            place(GlyphDesktop, "Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            place(GlyphFolder, "Documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+            place(GlyphHome, "User folder", profile);
+            if (!b.PickFolder && b.Extension == ".exe")
+            {
+                place(GlyphFolder, "Program Files", Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
+                place(GlyphFolder, "Program Files (x86)", Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86));
+            }
+            try { place(GlyphGame, "Playnite", plugin.PlayniteApi.Paths.ApplicationPath); } catch { }
+
+            list.Add(Info("Drives"));
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                try
+                {
+                    // Only local drives: IsReady on network drives can block for a long time.
+                    if (drive.DriveType != DriveType.Fixed && drive.DriveType != DriveType.Removable) continue;
+                    if (!drive.IsReady) continue;
+                    var root = drive.RootDirectory.FullName;
+                    var name = string.IsNullOrWhiteSpace(drive.VolumeLabel)
+                        ? (drive.DriveType == DriveType.Removable ? "USB drive" : "Local disk")
+                        : drive.VolumeLabel;
+                    var row = BrowseRow(GlyphDrive, name + " (" + root.TrimEnd('\\') + ")", null,
+                        FormatSize(drive.AvailableFreeSpace) + " free", () => ShowFolder(root, null));
+                    row.Key = root;
+                    row.OpensFolder = true;
+                    list.Add(row);
+                }
+                catch { }
+            }
+            return list;
+        }
+
+        private Row BrowseRow(string glyph, string label, string description, string value, Action activate)
+        {
+            var row = new Row(this, label, description, null);
+            row.IsAction = true;
+            row.ReadValue = () => value;
+            row.Activate = activate;
+            row.SetIcon(glyph);
+            return row;
+        }
+
+        private void GoUp()
+        {
+            if (browser == null || browser.Dir == null) return;
+            var from = browser.Dir;
+            ShowFolder(ParentOf(from), new DirectoryInfo(from).FullName);
+        }
+
+        private void TypePath()
+        {
+            var b = browser;
+            if (b == null) return;
+            var prefill = b.Get();
+            if (string.IsNullOrWhiteSpace(prefill)) prefill = b.Detected == null ? null : b.Detected();
+            if (string.IsNullOrWhiteSpace(prefill) && b.Dir != null)
+            {
+                prefill = b.PickFolder ? b.Dir : System.IO.Path.Combine(b.Dir, b.FileName);
+            }
+            var result = plugin.PlayniteApi.Dialogs.SelectString(
+                (b.PickFolder ? "Folder" : "Full path to " + b.FileName) + ". Leave empty to use the default.",
+                b.Label, prefill ?? string.Empty);
+            if (browser != b) return;
+            if (result == null || !result.Result)
+            {
+                FocusRow(focusIndex);
+                return;
+            }
+            var text = Environment.ExpandEnvironmentVariables((result.SelectedString ?? string.Empty).Trim().Trim('"'));
+            if (text.Length > 0 && !b.PickFolder && Directory.Exists(text))
+            {
+                ShowFolder(text, null); // typed a folder: browse it
+                return;
+            }
+            CloseBrowser(text);
+        }
+
+        private static string FormatSize(long bytes)
+        {
+            if (bytes >= 1L << 40) return (bytes / (double)(1L << 40)).ToString("0.#", Inv) + " TB";
+            if (bytes >= 1L << 30) return (bytes / (double)(1L << 30)).ToString(bytes >= 100L << 30 ? "0" : "0.#", Inv) + " GB";
+            if (bytes >= 1L << 20) return (bytes / (double)(1L << 20)).ToString("0.#", Inv) + " MB";
+            if (bytes >= 1L << 10) return (bytes / 1024.0).ToString("0", Inv) + " KB";
+            return bytes.ToString(Inv) + " B";
+        }
+
+        private void UpdateBrowserHeader()
+        {
+            tabPanel.Children.Clear();
+            var b = browser;
+            var line = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Px(6), Px(8), 0, Px(8)) };
+            line.Children.Add(new TextBlock
+            {
+                Text = b.PickFolder ? "Choose a folder for " + b.Label.ToLowerInvariant() : "Choose " + b.FileName,
+                FontSize = Px(22),
+                FontWeight = FontWeights.SemiBold,
+                Foreground = TextBrush,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            line.Children.Add(new TextBlock
+            {
+                Text = b.Dir ?? "This PC",
+                FontSize = Px(20),
+                Foreground = DimTextBrush,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = Px(1000),
+                Margin = new Thickness(Px(22), 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            tabPanel.Children.Add(line);
         }
 
         private Row Info(string text)
@@ -660,23 +1048,55 @@ namespace ReskinVideoPreviews
             tabRow.Adjust = dir => ShowSection(sectionIndex + dir, false);
             tabRow.Activate = () => ShowSection(sectionIndex + 1, false);
             rows.Add(tabRow);
+            AddRows(sections[sectionIndex].Build());
 
-            foreach (var row in sections[sectionIndex].Build())
+            int first = rows.FindIndex(1, r => r.CanFocus);
+            FocusRow(focusFirstSetting && first > 0 ? first : 0);
+        }
+
+        private void AddRows(IEnumerable<Row> list)
+        {
+            foreach (var row in list)
             {
                 rows.Add(row);
                 rowPanel.Children.Add(row);
             }
             scroller.ScrollToTop();
             RefreshValues();
+        }
 
-            int first = rows.FindIndex(1, r => r.CanFocus);
-            FocusRow(focusFirstSetting && first > 0 ? first : 0);
+        /// <summary>Browser listing: row 0 is an inert placeholder for the header, focus starts on <paramref name="focusKey"/>.</summary>
+        private void ShowRows(List<Row> list, string focusKey)
+        {
+            if (focusIndex >= 0 && focusIndex < rows.Count) rows[focusIndex].Disarm();
+            rows.Clear();
+            rowPanel.Children.Clear();
+            rows.Add(new Row(this, null, null, null) { IsTabStrip = true });
+            AddRows(list);
+
+            int target = focusKey == null ? -1
+                : rows.FindIndex(1, r => r.CanFocus && string.Equals(r.Key, focusKey, StringComparison.OrdinalIgnoreCase));
+            if (target < 0) target = rows.FindIndex(1, r => r.CanFocus);
+            focusIndex = -1;
+            if (target > 0)
+            {
+                // Rows only have a size after layout; bring the target into view once they do.
+                FocusRow(target);
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => { if (target < rows.Count && focusIndex == target) FocusRow(target); }));
+            }
         }
 
         private void FocusRow(int index)
         {
             if (rows.Count == 0) return;
             index = Math.Max(0, Math.Min(rows.Count - 1, index));
+            if (browser != null && index == 0)
+            {
+                // The browser has no tab strip to land on.
+                int first = rows.FindIndex(1, r => r.CanFocus);
+                if (first < 0) { Keyboard.Focus(this); return; }
+                index = first;
+            }
             if (focusIndex >= 0 && focusIndex < rows.Count && focusIndex != index) rows[focusIndex].Disarm();
             focusIndex = index;
             for (int i = 0; i < rows.Count; i++) rows[i].SetFocused(i == index);
@@ -698,7 +1118,8 @@ namespace ReskinVideoPreviews
         {
             for (int i = 0; i < tabPanel.Children.Count; i++)
             {
-                var tab = (Border)tabPanel.Children[i];
+                var tab = tabPanel.Children[i] as Border;
+                if (tab == null) continue;
                 tab.BorderBrush = focused && i == sectionIndex ? AccentBrush : Brushes.Transparent;
                 tab.BorderThickness = new Thickness(focused && i == sectionIndex ? Px(3) : 0);
             }
@@ -709,7 +1130,23 @@ namespace ReskinVideoPreviews
             int i = focusIndex;
             do { i += dir; } while (i > 0 && i < rows.Count && !rows[i].CanFocus);
             if (i < 0 || i >= rows.Count) return;
+            if (i == 0 && browser != null) return; // top of the browser list
             if (i == 0 || rows[i].CanFocus) FocusRow(i);
+        }
+
+        /// <summary>Jump a page in long lists (triggers / PageUp / PageDown in the browser).</summary>
+        private void MoveBy(int count)
+        {
+            int target = Math.Max(1, Math.Min(rows.Count - 1, focusIndex + count));
+            int step = count < 0 ? -1 : 1;
+            int i = target;
+            while (i >= 1 && i < rows.Count && !rows[i].CanFocus) i += step;
+            if (i < 1 || i >= rows.Count)
+            {
+                i = target;
+                while (i >= 1 && i < rows.Count && !rows[i].CanFocus) i -= step;
+            }
+            if (i >= 1 && i < rows.Count) FocusRow(i);
         }
 
         internal void OnRowClicked(Row row, bool activate)
@@ -794,6 +1231,12 @@ namespace ReskinVideoPreviews
                 return;
             }
 
+            if (browser != null)
+            {
+                if (HandleBrowserKey(e)) e.Handled = true;
+                return;
+            }
+
             var button = ControllerButton(e);
             if (button != null)
             {
@@ -845,6 +1288,50 @@ namespace ReskinVideoPreviews
             e.Handled = true;
         }
 
+        private bool HandleBrowserKey(KeyEventArgs e)
+        {
+            var button = ControllerButton(e);
+            if (button != null)
+            {
+                switch (button)
+                {
+                    case "B": CloseBrowser(null); return true;
+                    case "Y": TypePath(); return true;
+                    case "LeftShoulder": GoUp(); return true;
+                    case "RightShoulder": return true;
+                }
+                return false; // D-pad, A, triggers also arrive as real keys
+            }
+
+            var current = focusIndex > 0 && focusIndex < rows.Count ? rows[focusIndex] : null;
+            switch (e.Key)
+            {
+                case Key.Up: Move(-1); break;
+                case Key.Down: Move(1); break;
+                case Key.Left:
+                case Key.Back:
+                    GoUp();
+                    break;
+                case Key.Right:
+                    if (current != null && current.OpensFolder) current.Activate();
+                    break;
+                case Key.Enter:
+                case Key.Space:
+                    // A held key must not open folder after folder.
+                    if (!e.IsRepeat && current != null && current.Activate != null) current.Activate();
+                    break;
+                case Key.PageUp: MoveBy(-8); break;
+                case Key.PageDown: MoveBy(8); break;
+                case Key.Home: FocusRow(1); break;
+                case Key.End: MoveBy(rows.Count); break;
+                case Key.Escape: CloseBrowser(null); break;
+                case Key.F2: TypePath(); break;
+                case Key.Tab: Move(Keyboard.Modifiers == ModifierKeys.Shift ? -1 : 1); break;
+                default: return false;
+            }
+            return true;
+        }
+
         private void GoBack()
         {
             FlushSave();
@@ -867,6 +1354,9 @@ namespace ReskinVideoPreviews
             private DateTime flashUntil;
 
             public bool IsToggle, HasArrows, IsAction, IsInfo, IsStatus, IsTabStrip;
+            public bool OpensFolder;   // browser: Right opens it, like A
+            public string Key;         // browser: full path, to restore the selection
+            private TextBlock iconText;
             public bool Armed { get; private set; }
             public Func<bool> GetToggle;
             public Func<string> ReadValue;
@@ -911,11 +1401,24 @@ namespace ReskinVideoPreviews
             {
                 var grid = new Grid();
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
                 accentBar = new Border { Width = screen.Px(4), CornerRadius = new CornerRadius(2), Background = Brushes.Transparent, Margin = new Thickness(-screen.Px(14), 0, screen.Px(10), 0) };
                 grid.Children.Add(accentBar);
+
+                iconText = new TextBlock
+                {
+                    FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+                    FontSize = screen.Px(26),
+                    Foreground = DimTextBrush,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Width = screen.Px(44),
+                    Visibility = Visibility.Collapsed
+                };
+                Grid.SetColumn(iconText, 1);
+                grid.Children.Add(iconText);
 
                 var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 labelText = new TextBlock { Text = label, FontSize = screen.Px(24), Foreground = TextBrush, TextWrapping = TextWrapping.Wrap };
@@ -925,11 +1428,11 @@ namespace ReskinVideoPreviews
                     descriptionText = new TextBlock { Text = description, FontSize = screen.Px(17), Foreground = DimTextBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, screen.Px(3), screen.Px(30), 0) };
                     texts.Children.Add(descriptionText);
                 }
-                Grid.SetColumn(texts, 1);
+                Grid.SetColumn(texts, 2);
                 grid.Children.Add(texts);
 
                 var value = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
-                Grid.SetColumn(value, 2);
+                Grid.SetColumn(value, 3);
                 grid.Children.Add(value);
                 Child = grid;
                 // Value visuals are created lazily in Refresh() once the kind flags are set.
@@ -938,6 +1441,13 @@ namespace ReskinVideoPreviews
 
             private StackPanel valueHost;
             private bool built;
+
+            public void SetIcon(string glyph)
+            {
+                if (iconText == null) return;
+                iconText.Text = glyph;
+                iconText.Visibility = string.IsNullOrEmpty(glyph) ? Visibility.Collapsed : Visibility.Visible;
+            }
 
             private void EnsureValueVisuals()
             {
@@ -1052,6 +1562,7 @@ namespace ReskinVideoPreviews
                 Background = focused ? FocusBrush : Brushes.Transparent;
                 BorderBrush = focused ? FocusRingBrush : Brushes.Transparent;
                 accentBar.Background = focused ? AccentBrush : Brushes.Transparent;
+                if (iconText != null) iconText.Foreground = focused ? TextBrush : DimTextBrush;
                 if (leftArrow != null) leftArrow.Foreground = focused ? TextBrush : DimTextBrush;
                 if (rightArrow != null) rightArrow.Foreground = focused ? TextBrush : DimTextBrush;
             }
