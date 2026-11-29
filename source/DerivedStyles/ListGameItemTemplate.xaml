@@ -14,6 +14,10 @@
                                VerticalAlignment="Center" HorizontalAlignment="Center"
                                Stretch="{Settings CoverArtStretch}" />
 
+						<!-- Dims the covers of uninstalled games. It sits below the video preview, so a playing
+						     preview always has full brightness. -->
+						<Border Background="#AA000000" x:Name="BorderDarken" CornerRadius="0" Visibility="Collapsed" />
+
 						<!-- Video preview, provided by the "Video Previews (Reskin PS5)" extension.
 						     Plays inside the cover frame, cropped (UniformToFill) to the cover's ratio.
 						     Harmless if the extension isn't installed. -->
@@ -22,8 +26,6 @@
 						                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
 						                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
 						                ClipToBounds="True" />
-
-						<Border Background="#AA000000" x:Name="BorderDarken" CornerRadius="0" Visibility="Collapsed" />
 					</Grid>
                     <ControlTemplate.Triggers>
 						<MultiDataTrigger>

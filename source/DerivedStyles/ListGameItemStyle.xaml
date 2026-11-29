@@ -122,6 +122,14 @@
                             <Setter Property="Canvas.ZIndex" Value="90" />
                         </Trigger>
 
+						<!-- No glare on games that aren't installed (comes after the focus trigger, so it wins). -->
+						<DataTrigger Binding="{Binding IsInstalled}" Value="False">
+							<Setter Property="Tag" Value="False" TargetName="FlashFocus" />
+							<Setter Property="Tag" Value="False" TargetName="FlashRepeat" />
+							<Setter Property="Visibility" Value="Collapsed" TargetName="FlashFocus" />
+							<Setter Property="Visibility" Value="Collapsed" TargetName="FlashRepeat" />
+						</DataTrigger>
+
 						<DataTrigger Binding="{Binding ElementName=GameSourceTitle, Path=Text}" Value="">
 							<Setter Property="Visibility" Value="Collapsed" TargetName="GameSource" />
                         </DataTrigger>						
