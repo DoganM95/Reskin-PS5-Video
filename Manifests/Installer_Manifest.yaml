@@ -13,3 +13,10 @@ Packages:
     PackageUrl: https://github.com/DoganM95/Reskin-PS5-Video/releases/download/v1.13/RePS5Video_01d24c85-abc1-4e2f-93f3-aaa456def789_1_13.pthm
     Changelog:
       - The tile's title, platform logo and store badge fade out while a preview plays
+  - Version: 1.14
+    RequiredApiVersion: 2.5.0
+    ReleaseDate: 2026-11-29
+    PackageUrl: https://github.com/DoganM95/Reskin-PS5-Video/releases/download/v1.14/RePS5Video_01d24c85-abc1-4e2f-93f3-aaa456def789_1_14.pthm
+    Changelog:
+      - Previews on games that aren't installed play at full brightness instead of dimmed
+      - Games that aren't installed no longer get the glare animation when focused
