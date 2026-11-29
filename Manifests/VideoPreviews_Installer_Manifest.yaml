@@ -1,0 +1,32 @@
+AddonId: 'ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31'
+Packages:
+  - Version: 1.0
+    RequiredApiVersion: 6.18.0
+    ReleaseDate: 2026-11-28
+    PackageUrl: https://github.com/DoganM95/Reskin-PS5-Video/releases/download/v1.12/ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31_1_0.pext
+    Changelog:
+      - Gameplay highlight reels in the cover tiles of Reskin PS5 (Video)
+  - Version: 1.1
+    RequiredApiVersion: 6.18.0
+    ReleaseDate: 2026-11-28
+    PackageUrl: https://github.com/DoganM95/Reskin-PS5-Video/releases/download/v1.12.1/ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31_1_1.pext
+    Changelog:
+      - Controller-friendly settings screen
+  - Version: 1.2
+    RequiredApiVersion: 6.18.0
+    ReleaseDate: 2026-11-28
+    PackageUrl: https://github.com/DoganM95/Reskin-PS5-Video/releases/download/v1.13/ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31_1_2.pext
+    Changelog:
+      - Title and logos fade out while a preview plays
+  - Version: 1.3
+    RequiredApiVersion: 6.18.0
+    ReleaseDate: 2026-11-29
+    PackageUrl: https://github.com/DoganM95/Reskin-PS5-Video/releases/download/v1.13.1/ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31_1_3.pext
+    Changelog:
+      - Controller-friendly file browser for paths
+  - Version: 1.4
+    RequiredApiVersion: 6.18.0
+    ReleaseDate: 2026-11-29
+    PackageUrl: https://github.com/DoganM95/Reskin-PS5-Video/releases/download/v1.13.2/ReskinVideoPreviews_7c1e4a52-9d3b-4f6e-a8b1-5e2c0d9f7a31_1_4.pext
+    Changelog:
+      - Emulated and console games get a video of the right game and platform

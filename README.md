@@ -3,6 +3,10 @@ PS5 Reskin for Playnite
 
 ## Reskin PS5 (Video)
 
+> **Credits:** Reskin PS5 is made by **[The Kersal Massive](https://github.com/TheKersalMassive)**:
+> the original theme is at [TheKersalMassive/ReskinPS5](https://github.com/TheKersalMassive/ReskinPS5).
+> All of the theme's design is theirs. This fork only adds the video previews.
+
 This fork plays a short **gameplay highlight reel** inside every cover tile in fullscreen mode:
 8 fast shots taken from each game's best trailer, cropped to the square cover. You can play it only
 for the focused game or for all visible games at once. Reels are built in the background when
