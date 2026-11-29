@@ -119,6 +119,9 @@ namespace ReskinVideoPreviews
                 }));
             }
 
+            try { Service.RematchRetroGames(PlayniteApi.Database.Games.ToList()); }
+            catch (Exception e) { logger.Error(e, "Couldn't check previews of emulated games"); }
+
             var current = SettingsViewModel.Settings;
             if (current.AllowOnlineFetch && current.PlaybackMode != PreviewPlaybackMode.Off && Service.ResolveFfmpeg() == null)
             {

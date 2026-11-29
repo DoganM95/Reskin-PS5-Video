@@ -20,9 +20,19 @@ fullscreen theme. Videos are cropped (UniformToFill) to the cover frame, e.g. 1:
       anime, CGI or pre-order trailers. They are ranked by name instead (`gameplay` and `launch`
       score high; `anime`, `cgi`, `update`, `dlc`, `pre-order`, `teaser` and similar score low),
       with a small bonus for older videos, which are usually the base game. Steam games are matched
-      by app id, others by exact name.
-   2. **YouTube** via yt-dlp: `"<name> official gameplay trailer"`, the first result under 12 minutes
-      whose title isn't a reaction, review, walkthrough, let's play, stream, etc.
+      by app id, others by exact name. Console and emulated games (PS2, Wii, PSP, …) are never
+      matched to Steam by name only: a PS2 *Super Farm* is not the Steam game with that name.
+   2. **YouTube** via yt-dlp. The search results are scored, and only a video whose title names the
+      game is used:
+      - PC games search for `"<name> official gameplay trailer"` and prefer short trailers.
+      - Console and emulated games search for `"<name> <platform> gameplay"` (e.g. *Super Farm PS2
+        gameplay*). The video has to show the right platform (`PS2`, `PCSX2`, `Dolphin`, …), and
+        remakes or other platforms rank lower. ROM-style names are understood: *Incredible Hulk,
+        The - Ultimate Destruction*, *DragonBall Z*, *Gripshift EU UMD PSP-WAR3X*.
+      - Reactions, reviews, tier lists, music, cutscene compilations, TV shows and films with the
+        same name, sequels (*Black Mirror 2* for *Black Mirror*) and spin-offs are skipped.
+      - Long gameplay videos (common for older games) aren't downloaded whole: only the first
+        ~10 minutes are fetched, which takes seconds.
    3. The trailer **Extra Metadata Loader** already downloaded, which also works offline.
 4. Reels are built **in the background as soon as Playnite starts**, several at once (default 6,
    plus one lane always kept free for the focused game). Build order:
